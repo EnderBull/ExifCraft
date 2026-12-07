@@ -1,5 +1,7 @@
 # -*- mode: python ; coding: utf-8 -*-
 import sys
+from pathlib import Path
+from shutil import copyfile
 from PyInstaller.utils.hooks import collect_data_files
 from PyInstaller.utils.hooks import collect_submodules
 
@@ -114,3 +116,6 @@ else:
         upx_exclude=[],
         name='ExifCraft',
     )
+    # .NET Framework reads the host configuration beside the executable.
+    copyfile(Path(SPECPATH) / 'build' / 'ExifCraft.exe.config',
+             Path(DISTPATH) / 'ExifCraft' / 'ExifCraft.exe.config')
