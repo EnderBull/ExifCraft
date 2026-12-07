@@ -11,7 +11,7 @@
 [![Release](https://img.shields.io/github/v/release/EnderBull/ExifCraft?color=4d7cfe&label=release)](../../releases/latest)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS-4d7cfe)](../../releases/latest)
 [![License](https://img.shields.io/github/license/EnderBull/ExifCraft?color=4d7cfe)](LICENSE)
-[![Size](https://img.shields.io/badge/portable-18.2%20MB-4d7cfe)](../../releases/latest)
+[![Size](https://img.shields.io/badge/portable-18.8%20MB-4d7cfe)](../../releases/latest)
 
 [下载](#下载) · [功能](#能做什么) · [截图](#截图) · [从源码运行](#从源码运行) · [路线图](#路线图)
 
@@ -21,7 +21,7 @@
 
 ## 为什么是它
 
-- **小** — 绿色版 18.2 MB，解压即用，不写注册表；冷启动 1.5–3 秒
+- **小** — 绿色版 18.8 MB，解压即用，不写注册表；冷启动 1.5–3 秒
 - **双平台** — Windows 10/11 x64 与 macOS 11+（Apple Silicon）同一套代码；界面按平台自动切换（macOS 用系统原生标题栏，快捷键改用 Cmd）
 - **无损** — 写 EXIF 只替换 APP1 段，不重新压缩图像数据，画质零损失
 - **干净** — 界面用原生 HTML/CSS/JS，无框架无构建；后端只用 Python 标准库 + Pillow + piexif + exifread；全程不联网
@@ -36,7 +36,7 @@
 
 | 平台 | 文件 | 说明 |
 |---|---|---|
-| Windows 10/11 x64 | `ExifCraft-v2.5.2-win64-portable.zip`（18.2 MB） | 绿色版，解压即用，无需安装 |
+| Windows 10/11 x64 | `ExifCraft-v2.5.2-win64-portable.zip`（18.8 MB） | 绿色版，解压即用，无需安装 |
 | macOS 11+ · Apple Silicon | `ExifCraft-2.5.2-macOS-arm64.dmg`（17.3 MB） | 拖进「应用程序」即可；**未签名，首次打开见下** |
 | macOS 备用 | `ExifCraft-2.5.2-macOS-arm64.zip`（16.3 MB） | 解压得到 `ExifCraft.app`，与 dmg 内容相同 |
 
