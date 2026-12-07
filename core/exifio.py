@@ -593,8 +593,15 @@ def _apply(d: dict, changes: dict, deletes: list[str] | None = None) -> None:
     if has("ImageDescription"):
         z[piexif.ImageIFD.ImageDescription] = str(changes["ImageDescription"]).encode("utf-8")
     if has("FNumber"):
-        e[piexif.ExifIFD.FNumber] = _ratio(float(changes["FNumber"]))
-        e[piexif.ExifIFD.ApertureValue] = _ratio(float(changes["FNumber"]))
+        fnumber = float(changes["FNumber"])
+        if not math.isfinite(fnumber) or fnumber <= 0:
+            raise ValueError("光圈必须为正数")
+        e[piexif.ExifIFD.FNumber] = _ratio(fnumber)
+        if fnumber >= 1:
+            e[piexif.ExifIFD.ApertureValue] = _ratio(2 * math.log2(fnumber))
+        else:
+            # f/1 以下的 APEX 值为负数，无法存入无符号的 ApertureValue。
+            e.pop(piexif.ExifIFD.ApertureValue, None)
     if has("ExposureTime"):
         v = _parse_shutter(changes["ExposureTime"])
         fr = _shutter_fraction(v) or Fraction(round(v * 10000), 10000)
