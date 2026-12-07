@@ -139,6 +139,23 @@ def _render(template: str, ctx: dict) -> str:
     return VAR_RE.sub(rep, template)
 
 
+def _rename_target_exists(src: str, dst: str) -> bool:
+    """在不区分大小写的卷上，允许把文件改为同一目录项的另一种拼写。"""
+    if not os.path.lexists(dst):
+        return False
+    if os.path.abspath(src) == os.path.abspath(dst):
+        return False
+    if config.norm_key(src) != config.norm_key(dst):
+        return True
+    try:
+        # 区分同一目录项与碰巧指向同一 inode 的两个文件名。
+        if not os.path.samefile(src, dst):
+            return True
+        return os.path.basename(dst) in os.listdir(os.path.dirname(dst) or ".")
+    except OSError:
+        return True
+
+
 def rename_preview(paths: list[str], template: str, start: int = 1) -> list[dict]:
     out = []
     for i, p in enumerate(paths):
@@ -185,7 +202,7 @@ def rename_preview(paths: list[str], template: str, start: int = 1) -> list[dict
         conflict = ""
         if seen[key] > 1:
             conflict = "重名"
-        elif os.path.exists(target) and config.norm_key(target) != config.norm_key(item["src"]):
+        elif _rename_target_exists(item["src"], target):
             conflict = "已存在"
         item["conflict"] = conflict
     return out
@@ -207,7 +224,7 @@ def rename_apply(items: list[dict], job: dict | None = None) -> dict:
     for it in items:
         src = it["src"]
         dst = os.path.join(it["dir"], it["newName"])
-        if config.norm_key(src) == config.norm_key(dst):
+        if os.path.abspath(src) == os.path.abspath(dst):
             done += 1
             continue
         stage.append((src, dst))
@@ -263,7 +280,7 @@ def rename_apply(items: list[dict], job: dict | None = None) -> dict:
             job["status"] = "cancelled"
             break
         try:
-            if os.path.exists(dst):
+            if os.path.lexists(dst):
                 raise FileExistsError(f"目标已存在：{os.path.basename(dst)}")
             os.rename(tmp, dst)
             undo.append({"from": dst, "to": src})
@@ -299,14 +316,15 @@ def rename_undo(pairs: list[dict]) -> dict:
     ok = 0
     failed = []
     for p in reversed(pairs or []):
+        src, dst = p["from"], p["to"]
         try:
-            if os.path.exists(p["from"]) and not os.path.exists(p["to"]):
-                os.rename(p["from"], p["to"])
-                ok += 1
-            else:
-                failed.append({"path": p["from"], "error": "文件不存在或目标已存在"})
+            if not os.path.exists(src) or _rename_target_exists(src, dst):
+                failed.append({"path": src, "error": "文件不存在或目标已存在"})
+                continue
+            os.rename(src, dst)
+            ok += 1
         except OSError as e:
-            failed.append({"path": p["from"], "error": str(e)})
+            failed.append({"path": src, "error": str(e)})
     return {"ok": ok, "failed": failed}
 
 
@@ -343,34 +361,30 @@ AUTHOR_0TH = _tags(
 )
 
 
-def _filter_exif(exif_bytes: bytes, params: bool, author: bool, gps: bool) -> bytes | None:
+def _filter_exif(exif_bytes: bytes, params: bool, author: bool, gps: bool) -> bytes:
     """按分组裁剪 EXIF；Orientation 归一为 1（像素已摆正）。"""
     try:
         d = piexif.load(exif_bytes)
-    except Exception:
-        return exif_bytes
 
-    for k in ("0th", "Exif", "GPS", "1st", "Interop"):
-        d.setdefault(k, {})
+        for k in ("0th", "Exif", "GPS", "1st", "Interop"):
+            d.setdefault(k, {})
 
-    if not params:
-        for t in PARAM_EXIF:
-            d["Exif"].pop(t, None)
-        for t in PARAM_0TH:
-            d["0th"].pop(t, None)
-    if not author:
-        for t in AUTHOR_0TH:
-            d["0th"].pop(t, None)
-    if not gps:
-        d["GPS"] = {}
+        if not params:
+            for t in PARAM_EXIF:
+                d["Exif"].pop(t, None)
+            for t in PARAM_0TH:
+                d["0th"].pop(t, None)
+        if not author:
+            for t in AUTHOR_0TH:
+                d["0th"].pop(t, None)
+        if not gps:
+            d["GPS"] = {}
 
-    d["0th"][piexif.ImageIFD.Orientation] = 1
-
-    if not d["0th"] and not d["Exif"] and not d["GPS"]:
-        return None
-    try:
+        d["0th"][piexif.ImageIFD.Orientation] = 1
         return piexif.dump(d)
-    except Exception:
+    except Exception as exc:
+        if not gps:
+            raise ValueError("无法安全移除 GPS，已跳过导出") from exc
         return exif_bytes
 
 
